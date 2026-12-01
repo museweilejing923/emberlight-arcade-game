@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMBERLIGHT — Nightwatch</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage" aria-label="EMBERLIGHT arcade game">
+  <canvas id="game" width="1280" height="720"></canvas>
+
+  <header class="hud-top">
+    <div class="chips chips-left">
+      <div class="chip"><span class="chip-label">WAVE</span> <span id="wave-num" class="chip-num">1</span> <span id="wave-name" class="chip-accent">TRICKLE</span></div>
+      <div class="chip"><span class="chip-label">LEFT</span> <span id="left" class="chip-num">8</span></div>
+    </div>
+    <div class="score-block">
+      <div class="score-label">SCORE</div>
+      <div id="score" class="score-num">000000</div>
+      <div id="best" class="best-line">BEST 000000</div>
+      <div id="boss-wrap" class="boss-wrap hidden">
+        <div class="boss-label">STORM MOTH</div>
+        <div class="boss-track"><div id="boss-bar" class="boss-fill"></div></div>
+      </div>
+    </div>
+    <div class="chips chips-right">
+      <div class="chip"><span class="chip-label">FLARES</span> <span id="flares" class="chip-num">3</span></div>
+      <div class="chip lives-chip"><span class="chip-label">LIVES</span> <span id="lives" class="lives"></span></div>
+    </div>
+  </header>
+
+  <div id="banner" class="banner hidden">
+    <div id="banner-wave" class="banner-wave">WAVE 1</div>
+    <div id="banner-name" class="banner-name">TRICKLE</div>
+    <div id="banner-tip" class="banner-tip">Sweep the beam to reveal moths.</div>
+  </div>
+
+  <div id="pause-tag" class="pause-tag hidden">PAUSED — P to resume</div>
+  <div id="mute-tag" class="mute-tag hidden">MUTED — M</div>
+
+  <section id="title-card" class="card">
+    <div class="card-kicker">THE LIGHTHOUSE NIGHTWATCH</div>
+    <h1 class="game-title">EMBERLIGHT</h1>
+    <p class="tagline">Moths hide in the dark. Only your beam reveals them.<br>Sweep to reveal. Hold to burn. Never let the lamp overheat.</p>
+    <div class="how-row">
+      <div class="how"><span class="how-key">MOUSE</span><span>Aim the beam</span></div>
+      <div class="how"><span class="how-key">HOLD</span><span>Burn — heat rises</span></div>
+      <div class="how"><span class="how-key">F</span><span>Flare clears the sky</span></div>
+      <div class="how"><span class="how-key">R</span><span>Instant restart</span></div>
+    </div>
+    <p class="risk-line">Kills inside the red <strong>2x CLOSE ZONE</strong> pay double. Chain kills to raise the multiplier.</p>
+    <button id="start-btn" class="primary-btn" type="button">Start the watch</button>
+    <p class="card-foot">Enter or click to start · P pause · M mute · Arrows / A / D steer</p>
+  </section>
+
+  <section id="over-card" class="card hidden">
+    <div class="card-kicker danger">THE LAMP WENT DARK</div>
+    <h2 class="over-title">GAME OVER</h2>
+    <div class="final-label">FINAL SCORE</div>
+    <div id="over-score" class="final-score">000000</div>
+    <div class="over-stats">
+      <div><span class="stat-label">WAVE</span><span id="over-wave" class="stat-num">1</span></div>
+      <div><span class="stat-label">KILLS</span><span id="over-kills" class="stat-num">0</span></div>
+      <div><span class="stat-label">BEST</span><span id="over-best" class="stat-num">000000</span></div>
+    </div>
+    <p id="over-reason" class="over-reason">A moth reached the lamp unseen.</p>
+    <button id="again-btn" class="primary-btn" type="button">Watch again (R)</button>
+  </section>
+
+  <footer class="hud-bottom">
+    <div class="meter-chip">
+      <span class="chip-label">COMBO</span> <span id="combo" class="chip-num">x1</span>
+      <span class="bar-track"><span id="combo-bar" class="bar-fill combo-fill"></span></span>
+    </div>
+    <div class="hint">Mouse aim · hold to burn · F = flare · R = restart</div>
+    <div class="meter-chip">
+      <span class="chip-label">HEAT</span>
+      <span class="bar-track"><span id="heat-bar" class="bar-fill"></span></span>
+      <span id="heat-label" class="heat-state">OK</span>
+    </div>
+  </footer>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
