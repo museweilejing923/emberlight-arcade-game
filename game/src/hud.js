@@ -1,6 +1,7 @@
-// DOM HUD for EMBERLIGHT: score, wave chips, lives, flares, combo and
-// heat bars, the boss bar, wave banners and the title / game-over
-// cards. All numbers use tabular figures so the score never jitters.
+// DOM HUD for EMBERLIGHT: score, wave chips, lantern upgrade chips,
+// the next-storm countdown, lives, flares, combo and heat bars, the
+// boss bar, wave banners and the title / game-over cards. All numbers
+// use tabular figures so the score never jitters.
 
 function el(id) {
   return document.getElementById(id);
@@ -19,13 +20,19 @@ export function initHud() {
     waveNum: el('wave-num'),
     waveName: el('wave-name'),
     left: el('left'),
+    upWide: el('up-wide'),
+    upCool: el('up-cool'),
+    upCore: el('up-core'),
+    nextStorm: el('next-storm'),
     lives: el('lives'),
     flares: el('flares'),
     combo: el('combo'),
+    rushTag: el('rush-tag'),
     comboBar: el('combo-bar'),
     heatBar: el('heat-bar'),
     heatLabel: el('heat-label'),
     bossWrap: el('boss-wrap'),
+    bossLabel: el('boss-label'),
     bossBar: el('boss-bar'),
     banner: el('banner'),
     bannerWave: el('banner-wave'),
@@ -36,7 +43,10 @@ export function initHud() {
     overScore: el('over-score'),
     overWave: el('over-wave'),
     overKills: el('over-kills'),
-    overBest: el('over-best'),
+    overChain: el('over-chain'),
+    overGrazes: el('over-grazes'),
+    overPerfect: el('over-perfect'),
+    overUpgrades: el('over-upgrades'),
     overReason: el('over-reason'),
     pauseTag: el('pause-tag'),
     muteTag: el('mute-tag'),
@@ -55,8 +65,23 @@ export function syncHud(hud, G) {
     lamps += `<span class="lamp${i < G.lives ? '' : ' spent'}">${LAMP_ICON}</span>`;
   }
   if (hud.lives.innerHTML !== lamps) hud.lives.innerHTML = lamps;
+  const up = G.upgrades || { wide: 0, cool: 0, core: 0 };
+  hud.upWide.textContent = `WIDE LENS Lv${up.wide}`;
+  hud.upCool.textContent = `COOL COIL Lv${up.cool}`;
+  hud.upCore.textContent = `EMBER CORE Lv${up.core}`;
+  hud.upWide.className = up.wide > 0 ? 'up-chip' : 'up-chip dim';
+  hud.upCool.className = up.cool > 0 ? 'up-chip' : 'up-chip dim';
+  hud.upCore.className = up.core > 0 ? 'up-chip' : 'up-chip dim';
+  const bossHere = G.moths.some((m) => m.kind === 'storm');
+  if (bossHere) {
+    hud.nextStorm.textContent = 'STORM MOTH NOW';
+  } else {
+    const toStorm = (5 - (G.wave % 5)) % 5 || 5;
+    hud.nextStorm.textContent = toStorm === 1 ? 'STORM IN 1 WAVE' : `STORM IN ${toStorm} WAVES`;
+  }
   const mult = G.multiplier;
-  hud.combo.textContent = `x${mult}`;
+  hud.combo.textContent = G.chain > 0 ? `x${mult} · CHAIN ${G.chain}` : `x${mult}`;
+  hud.rushTag.classList.toggle('hidden', mult < 5);
   const chainFrac = G.chain > 0 ? Math.max(0, G.chainTimer / 2.2) : 0;
   hud.comboBar.style.width = `${(chainFrac * 100).toFixed(1)}%`;
   hud.heatBar.style.width = `${(G.heat * 100).toFixed(1)}%`;
@@ -67,6 +92,7 @@ export function syncHud(hud, G) {
   if (boss) {
     hud.bossWrap.classList.remove('hidden');
     hud.bossBar.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100).toFixed(1)}%`;
+    hud.bossLabel.textContent = boss.state === 'telegraph' || boss.state === 'charge' ? 'STORM MOTH — CHARGING!' : 'STORM MOTH';
   } else {
     hud.bossWrap.classList.add('hidden');
   }
@@ -100,7 +126,11 @@ export function showGameOver(hud, G) {
   hud.overScore.textContent = pad6(G.score);
   hud.overWave.textContent = String(G.wave);
   hud.overKills.textContent = String(G.kills);
-  hud.overBest.textContent = pad6(Math.max(G.best, G.score));
+  hud.overChain.textContent = String(G.bestChain || 0);
+  hud.overGrazes.textContent = String(G.grazes || 0);
+  hud.overPerfect.textContent = String(G.perfectWaves || 0);
+  const up = G.upgrades || { wide: 0, cool: 0, core: 0 };
+  hud.overUpgrades.textContent = `Lantern: WIDE LENS Lv${up.wide} · COOL COIL Lv${up.cool} · EMBER CORE Lv${up.core}`;
   hud.overReason.textContent = G.deathReason || 'The lamp went dark.';
   hud.overCard.classList.remove('hidden');
   hud.titleCard.classList.add('hidden');

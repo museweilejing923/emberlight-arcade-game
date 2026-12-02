@@ -15,17 +15,23 @@
     <div class="chips chips-left">
       <div class="chip"><span class="chip-label">WAVE</span> <span id="wave-num" class="chip-num">1</span> <span id="wave-name" class="chip-accent">TRICKLE</span></div>
       <div class="chip"><span class="chip-label">LEFT</span> <span id="left" class="chip-num">8</span></div>
+      <div class="upgrade-row" aria-label="Lantern upgrades">
+        <span id="up-wide" class="up-chip dim">WIDE LENS Lv0</span>
+        <span id="up-cool" class="up-chip dim">COOL COIL Lv0</span>
+        <span id="up-core" class="up-chip dim">EMBER CORE Lv0</span>
+      </div>
     </div>
     <div class="score-block">
       <div class="score-label">SCORE</div>
       <div id="score" class="score-num">000000</div>
       <div id="best" class="best-line">BEST 000000</div>
       <div id="boss-wrap" class="boss-wrap hidden">
-        <div class="boss-label">STORM MOTH</div>
+        <div id="boss-label" class="boss-label">STORM MOTH</div>
         <div class="boss-track"><div id="boss-bar" class="boss-fill"></div></div>
       </div>
     </div>
     <div class="chips chips-right">
+      <div class="chip"><span class="chip-label">NEXT</span> <span id="next-storm" class="chip-accent">STORM IN 4 WAVES</span></div>
       <div class="chip"><span class="chip-label">FLARES</span> <span id="flares" class="chip-num">3</span></div>
       <div class="chip lives-chip"><span class="chip-label">LIVES</span> <span id="lives" class="lives"></span></div>
     </div>
@@ -50,7 +56,7 @@
       <div class="how"><span class="how-key">F</span><span>Flare clears the sky</span></div>
       <div class="how"><span class="how-key">R</span><span>Instant restart</span></div>
     </div>
-    <p class="risk-line">Kills inside the red <strong>2x CLOSE ZONE</strong> pay double. Chain kills to raise the multiplier.</p>
+    <p class="risk-line">Kills inside the red <strong>2x CLOSE ZONE</strong> pay double. Skim the beam edge for a <strong>GRAZE</strong>, chain to x5 for <strong>EMBER RUSH</strong>, and perfect waves upgrade the lantern.</p>
     <button id="start-btn" class="primary-btn" type="button">Start the watch</button>
     <p class="card-foot">Enter or click to start · P pause · M mute · Arrows / A / D steer</p>
   </section>
@@ -63,8 +69,11 @@
     <div class="over-stats">
       <div><span class="stat-label">WAVE</span><span id="over-wave" class="stat-num">1</span></div>
       <div><span class="stat-label">KILLS</span><span id="over-kills" class="stat-num">0</span></div>
-      <div><span class="stat-label">BEST</span><span id="over-best" class="stat-num">000000</span></div>
+      <div><span class="stat-label">BEST CHAIN</span><span id="over-chain" class="stat-num">0</span></div>
+      <div><span class="stat-label">GRAZES</span><span id="over-grazes" class="stat-num">0</span></div>
+      <div><span class="stat-label">PERFECT WAVES</span><span id="over-perfect" class="stat-num">0</span></div>
     </div>
+    <p id="over-upgrades" class="over-upgrades">Lantern: WIDE LENS Lv0 · COOL COIL Lv0 · EMBER CORE Lv0</p>
     <p id="over-reason" class="over-reason">A moth reached the lamp unseen.</p>
     <button id="again-btn" class="primary-btn" type="button">Watch again (R)</button>
   </section>
@@ -72,6 +81,7 @@
   <footer class="hud-bottom">
     <div class="meter-chip">
       <span class="chip-label">COMBO</span> <span id="combo" class="chip-num">x1</span>
+      <span id="rush-tag" class="rush-tag hidden">EMBER RUSH</span>
       <span class="bar-track"><span id="combo-bar" class="bar-fill combo-fill"></span></span>
     </div>
     <div class="hint">Mouse aim · hold to burn · F = flare · R = restart</div>

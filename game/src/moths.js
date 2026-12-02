@@ -2,7 +2,9 @@
 // Hit points are measured in burn-seconds: a moth with hp 0.55 needs
 // just over half a second of focused beam. Every kind telegraphs its
 // danger — darts draw an aim line, the boss draws a charge line — so a
-// death always has a readable cause.
+// death always has a readable cause. Six kinds drift toward the lamp:
+// moth, mini, dart, splitter, armored beetle and the blinking wisp,
+// plus the Storm Moth boss.
 
 export const KINDS = {
   moth: { hp: 0.55, speed: 50, radius: 15, score: 100, body: '#efe9d6', wing: '#f7f2df', eye: '#2b2440' },
@@ -10,6 +12,7 @@ export const KINDS = {
   dart: { hp: 0.4, speed: 40, radius: 13, score: 150, body: '#ff7a6b', wing: '#ffb3a7', eye: '#401b16' },
   splitter: { hp: 1.4, speed: 38, radius: 19, score: 150, body: '#c084fc', wing: '#e3c8ff', eye: '#2e1547' },
   beetle: { hp: 3.2, speed: 26, radius: 21, score: 300, body: '#8fa3bf', wing: '#b9c9de', eye: '#16202e' },
+  wisp: { hp: 0.45, speed: 58, radius: 12, score: 200, body: '#5eead4', wing: '#99f6e4', eye: '#042f2e' },
   storm: { hp: 17, speed: 17, radius: 44, score: 2000, body: '#f3edff', wing: '#a78bca', eye: '#e11d48' },
 };
 
@@ -58,6 +61,10 @@ export function createMoth(kind, lamp, rng, opts = {}) {
     lit: false,
     marked: 0,
     burning: false,
+    grazed: false,
+    blinkT: rng.range(0.6, 1.5),
+    blinkDir: rng.next() < 0.5 ? -1 : 1,
+    blinkFx: 0,
     state: 'approach',
     stateT: 0,
     orbitDir: rng.next() < 0.5 ? -1 : 1,
@@ -136,6 +143,31 @@ export function updateMoth(m, lamp, dt, speedScale, hooks) {
     return dist;
   }
 
+  // Wisps drift in fast, but once the beam has marked them they blink
+  // sideways every 1.5 seconds, alternating sides — burn them between
+  // blinks or lose the angle. The hop is lateral so it never dives.
+  if (m.kind === 'wisp') {
+    m.blinkFx = Math.max(0, (m.blinkFx || 0) - dt * 3.2);
+    if (m.lit || m.marked > 0) {
+      m.blinkT -= dt;
+      if (m.blinkT <= 0) {
+        m.blinkT = 1.5;
+        m.blinkDir *= -1;
+        m.x += -uy * 70 * m.blinkDir;
+        m.y += ux * 70 * m.blinkDir;
+        m.blinkFx = 1;
+        if (hooks && hooks.onBlink) hooks.onBlink(m);
+      }
+    }
+    m.wobble += dt * 3.4;
+    const px = -uy;
+    const py = ux;
+    const wob = Math.sin(m.wobble) * 18;
+    m.x += (ux * speed + px * wob) * dt;
+    m.y += (uy * speed + py * wob) * dt;
+    return dist;
+  }
+
   // Drifting kinds: sine wobble across the approach line; spiral paths
   // add a tangential swirl so the moth curves in.
   m.wobble += dt * 2.4;
@@ -170,6 +202,8 @@ export function deathReason(kind) {
       return 'A splitter slipped through the dark.';
     case 'mini':
       return 'A mini moth darted in from the dark.';
+    case 'wisp':
+      return 'A wisp blinked past the beam and reached the lamp.';
     default:
       return 'A moth reached the lamp unseen.';
   }

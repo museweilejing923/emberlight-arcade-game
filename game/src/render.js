@@ -1,7 +1,9 @@
 // Canvas rendering for EMBERLIGHT: night sky, lighthouse, beam,
 // moths, particles and score popups. Ghost moths sit at low alpha with
 // slightly brighter eyes; lit moths are full color and burning moths
-// glow orange, so the beam's reveal rule reads at a glance.
+// glow orange, so the beam's reveal rule reads at a glance. Each kind
+// has its own silhouette — dart trail, splitter lobes, beetle shell,
+// wisp halo, storm crown — so a crowded frame still parses.
 
 import { KINDS } from './moths.js';
 
@@ -32,7 +34,7 @@ export function drawScene(ctx, G, time) {
   drawCloseZone(ctx);
   drawIslet(ctx);
   drawMoths(ctx, moths, false);
-  if (beamOn) drawBeam(ctx, beamAngle, halfAngle, heat);
+  if (beamOn) drawBeam(ctx, beamAngle, halfAngle, heat, time);
   drawAimLines(ctx, moths);
   drawMoths(ctx, moths, true);
   drawLighthouse(ctx, beamOn, time);
@@ -59,6 +61,17 @@ function drawSky(ctx, sky, time) {
   g.addColorStop(1, '#101a3e');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 1280, 720);
+  // Nebula washes: two soft radial tints so the sky has depth.
+  const nebA = ctx.createRadialGradient(260, 150, 10, 260, 150, 340);
+  nebA.addColorStop(0, 'rgba(99,102,241,0.14)');
+  nebA.addColorStop(1, 'rgba(99,102,241,0)');
+  ctx.fillStyle = nebA;
+  ctx.fillRect(0, 0, 640, 520);
+  const nebB = ctx.createRadialGradient(1040, 300, 10, 1040, 300, 300);
+  nebB.addColorStop(0, 'rgba(20,184,166,0.09)');
+  nebB.addColorStop(1, 'rgba(20,184,166,0)');
+  ctx.fillStyle = nebB;
+  ctx.fillRect(700, 0, 580, 600);
   for (const s of sky.stars) {
     const a = 0.35 + 0.3 * (0.5 + 0.5 * Math.sin(time * 1.7 + s.tw));
     ctx.fillStyle = `rgba(226,232,255,${a.toFixed(3)})`;
@@ -66,20 +79,32 @@ function drawSky(ctx, sky, time) {
     ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Crescent moon, top-right, with a soft radial glow (no hard disc).
-  const moonGlow = ctx.createRadialGradient(1186, 96, 8, 1186, 96, 74);
-  moonGlow.addColorStop(0, 'rgba(245,238,218,0.16)');
+  // Slim crescent moon parked clear of the top-right HUD chips.
+  const moonGlow = ctx.createRadialGradient(1135, 150, 6, 1135, 150, 58);
+  moonGlow.addColorStop(0, 'rgba(245,238,218,0.15)');
   moonGlow.addColorStop(1, 'rgba(245,238,218,0)');
   ctx.fillStyle = moonGlow;
   ctx.beginPath();
-  ctx.arc(1186, 96, 74, 0, Math.PI * 2);
+  ctx.arc(1135, 150, 58, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#f5eeda';
   ctx.beginPath();
-  ctx.arc(1186, 96, 30, 0, Math.PI * 2);
-  ctx.arc(1202, 86, 26, 0, Math.PI * 2, true);
+  ctx.arc(1135, 150, 22, 0, Math.PI * 2);
+  ctx.arc(1146, 143, 19, 0, Math.PI * 2, true);
   ctx.fill('evenodd');
-  // Sea shimmers along the bottom.
+  // Sea band with a horizon gradient and the lamp's reflection pool.
+  const sea = ctx.createLinearGradient(0, 600, 0, 720);
+  sea.addColorStop(0, 'rgba(30,58,138,0)');
+  sea.addColorStop(1, 'rgba(30,58,138,0.5)');
+  ctx.fillStyle = sea;
+  ctx.fillRect(0, 600, 1280, 120);
+  const refl = ctx.createRadialGradient(LAMP.x, 520, 8, LAMP.x, 540, 210);
+  refl.addColorStop(0, 'rgba(255,209,102,0.13)');
+  refl.addColorStop(1, 'rgba(255,209,102,0)');
+  ctx.fillStyle = refl;
+  ctx.beginPath();
+  ctx.ellipse(LAMP.x, 535, 210, 46, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.strokeStyle = 'rgba(147,197,253,0.16)';
   ctx.lineWidth = 2;
   ctx.lineCap = 'round';
@@ -94,6 +119,10 @@ function drawSky(ctx, sky, time) {
 
 function drawCloseZone(ctx) {
   ctx.save();
+  ctx.fillStyle = 'rgba(244,63,94,0.07)';
+  ctx.beginPath();
+  ctx.arc(LAMP.x, LAMP.y, CLOSE_RADIUS, 0, Math.PI * 2);
+  ctx.fill();
   ctx.strokeStyle = 'rgba(244,63,94,0.65)';
   ctx.lineWidth = 2;
   ctx.setLineDash([9, 8]);
@@ -101,29 +130,65 @@ function drawCloseZone(ctx) {
   ctx.arc(LAMP.x, LAMP.y, CLOSE_RADIUS, 0, Math.PI * 2);
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = 'rgba(251,113,133,0.95)';
+  // Label on a dark pill so it stays readable over moths and beam.
+  const label = '2x CLOSE ZONE';
   ctx.font = '700 13px system-ui, sans-serif';
+  const w = ctx.measureText(label).width + 18;
+  const ly = LAMP.y - CLOSE_RADIUS - 12;
+  ctx.fillStyle = 'rgba(10,15,36,0.78)';
+  ctx.beginPath();
+  ctx.roundRect(LAMP.x - w / 2, ly - 14, w, 20, 10);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(251,113,133,0.98)';
   ctx.textAlign = 'center';
-  ctx.fillText('2x CLOSE ZONE', LAMP.x, LAMP.y - CLOSE_RADIUS - 12);
+  ctx.fillText(label, LAMP.x, ly);
   ctx.restore();
 }
 
 function drawIslet(ctx) {
   ctx.save();
+  // Rocky islet: two jagged polygons with a foam rim.
   ctx.fillStyle = '#1b2450';
   ctx.beginPath();
-  ctx.ellipse(LAMP.x, 472, 132, 26, 0, 0, Math.PI * 2);
+  ctx.moveTo(LAMP.x - 150, 486);
+  ctx.lineTo(LAMP.x - 108, 468);
+  ctx.lineTo(LAMP.x - 62, 462);
+  ctx.lineTo(LAMP.x - 18, 470);
+  ctx.lineTo(LAMP.x + 34, 461);
+  ctx.lineTo(LAMP.x + 88, 466);
+  ctx.lineTo(LAMP.x + 150, 486);
+  ctx.lineTo(LAMP.x + 120, 500);
+  ctx.lineTo(LAMP.x - 118, 500);
+  ctx.closePath();
   ctx.fill();
   ctx.fillStyle = '#232e63';
   ctx.beginPath();
-  ctx.ellipse(LAMP.x, 466, 124, 22, 0, 0, Math.PI * 2);
+  ctx.moveTo(LAMP.x - 120, 482);
+  ctx.lineTo(LAMP.x - 80, 466);
+  ctx.lineTo(LAMP.x - 30, 462);
+  ctx.lineTo(LAMP.x + 28, 464);
+  ctx.lineTo(LAMP.x + 82, 468);
+  ctx.lineTo(LAMP.x + 122, 482);
+  ctx.lineTo(LAMP.x + 96, 492);
+  ctx.lineTo(LAMP.x - 94, 492);
+  ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = 'rgba(191,219,254,0.4)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(LAMP.x - 146, 489);
+  ctx.quadraticCurveTo(LAMP.x, 504, LAMP.x + 146, 489);
+  ctx.stroke();
   ctx.restore();
 }
 
-function drawBeam(ctx, angle, halfAngle, heat) {
+function drawBeam(ctx, angle, halfAngle, heat, time) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
+  // Past 68% heat the whole beam tints orange-red: danger you can see.
+  const hot = heat > 0.68;
+  const core = hot ? '255,170,90' : '255,224,150';
+  const mid = hot ? '249,115,22' : '255,205,110';
   const layers = [
     { spread: 1.5, alpha: 0.10 },
     { spread: 1.0, alpha: 0.16 },
@@ -132,8 +197,8 @@ function drawBeam(ctx, angle, halfAngle, heat) {
   for (const layer of layers) {
     const h = halfAngle * layer.spread;
     const g = ctx.createRadialGradient(LAMP.x, LAMP.y, 10, LAMP.x, LAMP.y, BEAM_LENGTH);
-    g.addColorStop(0, `rgba(255,224,150,${layer.alpha + 0.12})`);
-    g.addColorStop(0.6, `rgba(255,205,110,${layer.alpha})`);
+    g.addColorStop(0, `rgba(${core},${layer.alpha + 0.12})`);
+    g.addColorStop(0.6, `rgba(${mid},${layer.alpha})`);
     g.addColorStop(1, 'rgba(255,190,90,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -142,8 +207,42 @@ function drawBeam(ctx, angle, halfAngle, heat) {
     ctx.closePath();
     ctx.fill();
   }
+  // Bright core line and crisp edge highlights.
+  const tipX = LAMP.x + Math.cos(angle) * BEAM_LENGTH;
+  const tipY = LAMP.y + Math.sin(angle) * BEAM_LENGTH;
+  const coreGrad = ctx.createLinearGradient(LAMP.x, LAMP.y, tipX, tipY);
+  coreGrad.addColorStop(0, `rgba(${core},0.5)`);
+  coreGrad.addColorStop(1, `rgba(${core},0)`);
+  ctx.strokeStyle = coreGrad;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(LAMP.x, LAMP.y);
+  ctx.lineTo(tipX, tipY);
+  ctx.stroke();
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = `rgba(${core},0.28)`;
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(LAMP.x, LAMP.y);
+    ctx.lineTo(LAMP.x + Math.cos(angle + s * halfAngle) * BEAM_LENGTH, LAMP.y + Math.sin(angle + s * halfAngle) * BEAM_LENGTH);
+    ctx.stroke();
+  }
+  // Dust motes drifting inside the beam: deterministic sin-hash points
+  // so screenshots and replays agree frame for frame.
+  ctx.fillStyle = `rgba(${core},0.5)`;
+  for (let i = 0; i < 42; i += 1) {
+    const frac = ((i * 0.618 + time * 0.03) % 1 + 1) % 1;
+    const dist = 60 + frac * (BEAM_LENGTH - 120);
+    const off = Math.sin(i * 12.9898 + time * 0.7) * halfAngle * 0.82;
+    const x = LAMP.x + Math.cos(angle + off) * dist;
+    const y = LAMP.y + Math.sin(angle + off) * dist;
+    const r = 1 + (Math.sin(i * 78.233) * 0.5 + 0.5) * 1.6;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
   const glow = ctx.createRadialGradient(LAMP.x, LAMP.y, 2, LAMP.x, LAMP.y, 64 + heat * 22);
-  glow.addColorStop(0, 'rgba(255,236,180,0.6)');
+  glow.addColorStop(0, hot ? 'rgba(255,190,120,0.65)' : 'rgba(255,236,180,0.6)');
   glow.addColorStop(1, 'rgba(255,210,110,0)');
   ctx.fillStyle = glow;
   ctx.beginPath();
@@ -191,16 +290,44 @@ function drawMoth(ctx, m, visible) {
   const dy = LAMP.y - m.y;
   const facing = Math.atan2(dy, dx);
   const flap = Math.sin(m.flap) * 0.55;
+  const ghost = !visible;
+  const r = m.radius;
   ctx.save();
   ctx.translate(m.x, m.y);
   ctx.rotate(facing + Math.PI / 2);
-  const ghost = !visible;
-  ctx.globalAlpha = ghost ? 0.13 : 1;
+  ctx.globalAlpha = ghost ? 0.16 : 1;
   if (m.burning && visible) {
-    ctx.shadowColor = 'rgba(249,115,22,0.9)';
-    ctx.shadowBlur = 22;
+    ctx.shadowColor = 'rgba(249,115,22,0.95)';
+    ctx.shadowBlur = 26;
   }
-  const r = m.radius;
+  // Dart: a red speed trail streaming behind the body.
+  if (m.kind === 'dart' && visible) {
+    const trail = ctx.createLinearGradient(0, r * 0.6, 0, r * 3.4);
+    trail.addColorStop(0, 'rgba(255,122,107,0.55)');
+    trail.addColorStop(1, 'rgba(255,122,107,0)');
+    ctx.fillStyle = trail;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.32, r * 0.5);
+    ctx.lineTo(0, r * 3.4);
+    ctx.lineTo(r * 0.32, r * 0.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Wisp: teal halo plus a fading afterimage offset behind the blink.
+  if (m.kind === 'wisp' && visible) {
+    ctx.strokeStyle = 'rgba(94,234,212,0.75)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.55, 0, Math.PI * 2);
+    ctx.stroke();
+    const echo = 0.35 + (m.blinkFx || 0) * 0.5;
+    ctx.globalAlpha = echo;
+    ctx.fillStyle = '#99f6e4';
+    ctx.beginPath();
+    ctx.ellipse(-r * 1.9 * (m.blinkDir || 1), r * 0.4, r * 0.4, r * 0.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
   // Wings: two flapping ellipses.
   ctx.fillStyle = ghost ? '#cbd5e1' : def.wing;
   for (const side of [-1, 1]) {
@@ -211,25 +338,81 @@ function drawMoth(ctx, m, visible) {
     ctx.fill();
     ctx.restore();
   }
-  // Body.
+  // Body. Splitters draw two lobes; minis read as bright dots.
   ctx.fillStyle = ghost ? '#cbd5e1' : (m.burning ? '#fb923c' : def.body);
-  ctx.beginPath();
-  ctx.ellipse(0, 0, r * 0.42, r * 0.78, 0, 0, Math.PI * 2);
-  ctx.fill();
-  if (m.kind === 'beetle' && visible) {
-    ctx.strokeStyle = 'rgba(22,32,46,0.55)';
+  if (m.kind === 'splitter') {
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.3, 0, r * 0.34, r * 0.72, -0.12, 0, Math.PI * 2);
+    ctx.ellipse(r * 0.3, 0, r * 0.34, r * 0.72, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (m.kind === 'mini') {
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.42, r * 0.78, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (visible && m.kind === 'splitter' && m.hp < m.maxHp * 0.5) {
+    ctx.strokeStyle = 'rgba(46,21,71,0.85)';
     ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.6);
+    ctx.lineTo(-r * 0.14, -r * 0.15);
+    ctx.lineTo(r * 0.1, r * 0.25);
+    ctx.lineTo(-r * 0.06, r * 0.6);
+    ctx.stroke();
+  }
+  if (m.kind === 'beetle' && visible) {
+    // Shell arcs, center seam and two stubby horns.
+    ctx.strokeStyle = 'rgba(22,32,46,0.6)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.62, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(0, -r * 0.7);
     ctx.lineTo(0, r * 0.7);
     ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.3, -r * 0.62);
+    ctx.lineTo(-r * 0.55, -r * 0.95);
+    ctx.moveTo(r * 0.3, -r * 0.62);
+    ctx.lineTo(r * 0.55, -r * 0.95);
+    ctx.stroke();
     if (m.hp < m.maxHp * 0.65) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
       ctx.beginPath();
       ctx.moveTo(-r * 0.2, -r * 0.3);
       ctx.lineTo(r * 0.15, 0);
       ctx.lineTo(-r * 0.1, r * 0.35);
       ctx.stroke();
+    }
+  }
+  if (m.kind === 'storm' && visible) {
+    // Crown spikes; they flare white-hot while the charge telegraphs.
+    const hot = m.state === 'telegraph' || m.state === 'charge';
+    ctx.fillStyle = hot ? '#fda4af' : '#a78bca';
+    for (let i = -2; i <= 2; i += 1) {
+      ctx.beginPath();
+      ctx.moveTo(i * r * 0.22 - r * 0.09, -r * 0.62);
+      ctx.lineTo(i * r * 0.22, -r * (hot ? 1.25 : 1.0));
+      ctx.lineTo(i * r * 0.22 + r * 0.09, -r * 0.62);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  // Burning moths sprout little orange flame tongues.
+  if (m.burning && visible) {
+    ctx.fillStyle = 'rgba(249,115,22,0.9)';
+    for (const fx of [-0.3, 0, 0.3]) {
+      const h = r * (0.7 + 0.35 * Math.sin(m.flap * 2 + fx * 9));
+      ctx.beginPath();
+      ctx.moveTo(fx * r - r * 0.12, r * 0.55);
+      ctx.quadraticCurveTo(fx * r, r * 0.55 + h, fx * r + r * 0.12, r * 0.55);
+      ctx.closePath();
+      ctx.fill();
     }
   }
   // Antennae.
@@ -241,14 +424,29 @@ function drawMoth(ctx, m, visible) {
   ctx.moveTo(r * 0.18, -r * 0.7);
   ctx.quadraticCurveTo(r * 0.55, -r * 1.15, r * 0.8, -r * 1.05);
   ctx.stroke();
-  // Eyes: ghosts keep slightly brighter eyes so the dark still reads.
-  ctx.globalAlpha = ghost ? 0.4 : 1;
+  // Eyes: ghosts keep brighter eyes so the dark still reads; the
+  // Storm Moth's red eyes glow.
+  ctx.globalAlpha = ghost ? 0.55 : 1;
   ctx.fillStyle = ghost ? '#e2e8f0' : def.eye;
+  if (m.kind === 'storm' && visible) {
+    ctx.shadowColor = 'rgba(225,29,72,0.9)';
+    ctx.shadowBlur = 10;
+  }
   ctx.beginPath();
   ctx.arc(-r * 0.2, -r * 0.55, Math.max(1.6, r * 0.13), 0, Math.PI * 2);
   ctx.arc(r * 0.2, -r * 0.55, Math.max(1.6, r * 0.13), 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+  // Marked-but-unlit moths carry an amber diamond so a sweep leaves a
+  // readable trail of everything the beam has touched.
+  if (visible && !m.lit && m.marked > 0) {
+    ctx.save();
+    ctx.translate(m.x, m.y - m.radius - 12);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(-4, -4, 8, 8);
+    ctx.restore();
+  }
   // Small hp bar for armored kinds while lit.
   if (visible && (m.kind === 'beetle' || m.kind === 'splitter') && m.hp < m.maxHp) {
     const w = m.radius * 2;
@@ -281,13 +479,39 @@ function drawLighthouse(ctx, beamOn, time) {
     ctx.lineTo(x + b.w, b.y + b.h);
     ctx.closePath();
     ctx.fill();
+    // Shaded right flank so the tower reads round, not flat.
+    ctx.fillStyle = 'rgba(15,23,42,0.22)';
+    ctx.beginPath();
+    ctx.moveTo(x + b.w * 0.35, b.y + b.h);
+    ctx.lineTo(x + b.w * 0.35, b.y);
+    ctx.lineTo(x + b.w - 2, b.y);
+    ctx.lineTo(x + b.w, b.y + b.h);
+    ctx.closePath();
+    ctx.fill();
   }
-  // Door.
+  // Arched door.
   ctx.fillStyle = '#1e293b';
-  ctx.fillRect(x - 6, 448, 12, 20);
-  // Gallery + lamp room.
+  ctx.beginPath();
+  ctx.moveTo(x - 6, 468);
+  ctx.lineTo(x - 6, 454);
+  ctx.arc(x, 454, 6, Math.PI, 0);
+  ctx.lineTo(x + 6, 468);
+  ctx.closePath();
+  ctx.fill();
+  // Gallery deck with railing posts + lamp room.
   ctx.fillStyle = '#1e293b';
+  ctx.fillRect(x - 22, 368, 44, 6);
   ctx.fillRect(x - 20, 366, 40, 8);
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = -3; i <= 3; i += 1) {
+    ctx.moveTo(x + i * 6.5, 368);
+    ctx.lineTo(x + i * 6.5, 358);
+  }
+  ctx.moveTo(x - 21, 358);
+  ctx.lineTo(x + 21, 358);
+  ctx.stroke();
   ctx.fillStyle = beamOn ? '#ffd166' : '#334155';
   ctx.fillRect(x - 13, 344, 26, 22);
   ctx.strokeStyle = '#1e293b';
@@ -313,6 +537,10 @@ function drawLighthouse(ctx, beamOn, time) {
   ctx.closePath();
   ctx.fill();
   ctx.fillRect(x - 1.5, 312, 3, 12);
+  ctx.fillStyle = '#fcd34d';
+  ctx.beginPath();
+  ctx.arc(x, 310, 3.4, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 

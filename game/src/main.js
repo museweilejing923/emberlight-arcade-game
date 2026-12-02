@@ -2,13 +2,14 @@
 // lives and wave flow. Moths hide in the dark and only the lighthouse
 // beam reveals them — sweep to reveal, hold to burn, and never let the
 // lamp overheat. Kills chain for a multiplier, kills inside the red
-// close zone pay double, and every death names its cause.
+// close zone pay double, beam-edge grazes stretch the chain, perfect
+// waves upgrade the lantern, and every death names its cause.
 
 import { makeRng, seedFromQuery, shotFromQuery } from './rng.js';
 import { Input } from './input.js';
 import { Sfx } from './audio.js';
 import { planWave, speedScale } from './waves.js';
-import { createMoth, updateMoth, inBeam, deathReason } from './moths.js';
+import { createMoth, updateMoth, inBeam, angleDelta, deathReason } from './moths.js';
 import { drawScene, makeSky, LAMP, CLOSE_RADIUS, BEAM_LENGTH } from './render.js';
 import { initHud, syncHud, showBanner, hideBanner, showTitle, hideCards, showGameOver, setPaused, setMuted } from './hud.js';
 import { applyShot } from './shots.js';
@@ -24,6 +25,17 @@ const CHAIN_WINDOW = 2.2;
 const MARK_TIME = 2.0;
 const BANNER_TIME = 2.2;
 const SPAWN_DIST = 660;
+const GRAZE_BAND = 0.14; // rad beyond the beam edge that still grazes
+const GRAZE_CLOSE_BAND = 26; // px outside the close-zone ring
+const GRAZE_POINTS = 25;
+const GRAZE_TIME = 0.4; // chain seconds a graze adds back
+const RUSH_MULT = 5; // multiplier where EMBER RUSH ignites
+const RUSH_RATE = 1.35; // burn-rate bonus while rushing
+const UPGRADE_ORDER = [
+  { key: 'wide', label: 'WIDE LENS' },
+  { key: 'cool', label: 'COOL COIL' },
+  { key: 'core', label: 'EMBER CORE' },
+];
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -49,6 +61,12 @@ const G = {
   chain: 0,
   chainTimer: 0,
   multiplier: 1,
+  bestChain: 0,
+  grazes: 0,
+  perfectWaves: 0,
+  rushShown: false,
+  upgrades: { wide: 0, cool: 0, core: 0 },
+  upgradeCursor: 0,
   heat: 0,
   overheated: false,
   overheatT: 0,
@@ -67,6 +85,40 @@ const G = {
   attractT: 0,
   time: 0,
 };
+
+// Lantern upgrades, earned one level per perfect wave in rotation.
+// WIDE LENS widens both beam modes, COOL COIL slows heat build-up and
+// EMBER CORE burns faster; each caps at level 3.
+function searchHalf() {
+  return SEARCH_HALF + G.upgrades.wide * 0.04;
+}
+
+function burnHalf() {
+  return BURN_HALF + G.upgrades.wide * 0.02;
+}
+
+function heatRise() {
+  return HEAT_RISE * (1 - G.upgrades.cool * 0.12);
+}
+
+function burnRate() {
+  const core = 1 + G.upgrades.core * 0.15;
+  const rush = G.multiplier >= RUSH_MULT ? RUSH_RATE : 1;
+  return BURN_RATE * core * rush;
+}
+
+function grantUpgrade() {
+  for (let i = 0; i < UPGRADE_ORDER.length; i += 1) {
+    const pick = UPGRADE_ORDER[(G.upgradeCursor + i) % UPGRADE_ORDER.length];
+    if (G.upgrades[pick.key] < 3) {
+      G.upgrades[pick.key] += 1;
+      G.upgradeCursor = (G.upgradeCursor + i + 1) % UPGRADE_ORDER.length;
+      popup(`UPGRADE: ${pick.label} Lv${G.upgrades[pick.key]}`, LAMP.x, LAMP.y - 170, '#5eead4', 24);
+      return;
+    }
+  }
+  popup('LANTERN MAXED', LAMP.x, LAMP.y - 170, '#5eead4', 24);
+}
 
 function loadBest() {
   try {
@@ -120,6 +172,12 @@ function startRun() {
   G.chain = 0;
   G.chainTimer = 0;
   G.multiplier = 1;
+  G.bestChain = 0;
+  G.grazes = 0;
+  G.perfectWaves = 0;
+  G.rushShown = false;
+  G.upgrades = { wide: 0, cool: 0, core: 0 };
+  G.upgradeCursor = 0;
   G.heat = 0;
   G.overheated = false;
   G.nextExtraLife = 10000;
@@ -159,6 +217,10 @@ function togglePause() {
 function spawnAt(kind, x, y, extra = {}) {
   const m = createMoth(kind, LAMP, rng, { x, y, path: extra.path || 'drift' });
   if (extra.burning) m.burning = true;
+  if (extra.hp !== undefined) m.hp = extra.hp;
+  if (extra.state) m.state = extra.state;
+  if (extra.marked !== undefined) m.marked = extra.marked;
+  if (extra.flap !== undefined) m.flap = extra.flap;
   G.moths.push(m);
   return m;
 }
@@ -216,8 +278,13 @@ function killMoth(m, viaFlare) {
   const close = dist <= CLOSE_RADIUS;
   if (!viaFlare) {
     G.chain += 1;
+    G.bestChain = Math.max(G.bestChain, G.chain);
     G.chainTimer = CHAIN_WINDOW;
     G.multiplier = Math.min(8, 1 + Math.floor(G.chain / 3));
+    if (G.multiplier >= RUSH_MULT && !G.rushShown) {
+      G.rushShown = true;
+      popup('EMBER RUSH', LAMP.x, LAMP.y - 150, '#fb923c', 28);
+    }
   }
   let points = m.score * G.multiplier * (close ? 2 : 1);
   if (viaFlare) points = Math.round(points / 2);
@@ -239,6 +306,7 @@ function useFlare() {
   G.chain = 0;
   G.chainTimer = 0;
   G.multiplier = 1;
+  G.rushShown = false;
   Sfx.flare();
   for (const m of G.moths) {
     if (m.kind === 'storm') {
@@ -261,6 +329,7 @@ function loseLife(m) {
   G.chain = 0;
   G.chainTimer = 0;
   G.multiplier = 1;
+  G.rushShown = false;
   Sfx.hurt();
   burst(LAMP.x, LAMP.y, 30, 'rgba(244,63,94,A)');
   G.moths = G.moths.filter((o) => Math.hypot(o.x - LAMP.x, o.y - LAMP.y) > 270);
@@ -270,6 +339,28 @@ function loseLife(m) {
     saveBest();
     showGameOver(hud, G);
   }
+}
+
+// A graze rewards nerve: a moth that skims the beam edge or brushes
+// the close-zone ring without being lit pays a small bonus once and
+// stretches the chain clock, so edge play keeps a combo alive.
+function checkGraze(m) {
+  if (m.grazed || m.dead || !G.beamOn) return;
+  const dx = m.x - LAMP.x;
+  const dy = m.y - LAMP.y;
+  const dist = Math.hypot(dx, dy);
+  const ang = Math.atan2(dy, dx);
+  const edge = Math.abs(angleDelta(ang, G.beamAngle)) - G.halfAngle;
+  const beamGraze = dist < BEAM_LENGTH && edge > 0 && edge <= GRAZE_BAND;
+  const closeGraze = dist > CLOSE_RADIUS && dist <= CLOSE_RADIUS + GRAZE_CLOSE_BAND && !m.lit;
+  if (!beamGraze && !closeGraze) return;
+  m.grazed = true;
+  G.grazes += 1;
+  const points = GRAZE_POINTS * G.multiplier;
+  G.score += points;
+  if (G.chain > 0) G.chainTimer = Math.min(CHAIN_WINDOW, G.chainTimer + GRAZE_TIME);
+  popup(`GRAZE +${points}`, m.x, m.y - 20, '#5eead4', 20);
+  burst(m.x, m.y, 5, 'rgba(94,234,212,A)');
 }
 
 function refreshLit() {
@@ -290,7 +381,7 @@ function update(dt) {
   if (G.mode === 'title') {
     G.attractT += dt;
     G.beamAngle = -0.7 + Math.sin(G.attractT * 0.45) * 0.9;
-    G.halfAngle = SEARCH_HALF;
+    G.halfAngle = searchHalf();
     G.beamOn = true;
     if (G.moths.length < 7 && Math.random() < dt * 0.8) {
       G.moths.push(createMoth('moth', LAMP, rng, { dist: rng.range(420, 640) }));
@@ -315,7 +406,7 @@ function update(dt) {
   input.steer(dt);
   G.beamAngle = input.angle;
   G.burning = input.burning && !G.overheated;
-  G.halfAngle = G.burning ? BURN_HALF : SEARCH_HALF;
+  G.halfAngle = G.burning ? burnHalf() : searchHalf();
 
   if (G.overheated) {
     G.overheatT -= dt;
@@ -328,7 +419,7 @@ function update(dt) {
   } else {
     G.beamOn = true;
     if (G.burning) {
-      G.heat += HEAT_RISE * dt;
+      G.heat += heatRise() * dt;
       if (G.heat >= 1) {
         G.heat = 1;
         G.overheated = true;
@@ -350,6 +441,7 @@ function update(dt) {
     if (G.chainTimer <= 0) {
       G.chain = 0;
       G.multiplier = 1;
+      G.rushShown = false;
     }
   }
 
@@ -362,9 +454,10 @@ function update(dt) {
   for (const m of G.moths) {
     if (m.marked > 0) m.marked -= dt;
     const dist = updateMoth(m, LAMP, dt, scale, { onDash: () => Sfx.dash() });
+    checkGraze(m);
     m.burning = false;
     if (G.beamOn && m.lit) {
-      const rate = G.burning ? BURN_RATE : SEARCH_RATE;
+      const rate = G.burning ? burnRate() : SEARCH_RATE;
       m.hp -= rate * dt;
       if (G.burning) {
         m.burning = true;
@@ -386,8 +479,10 @@ function update(dt) {
 
   if (G.mode === 'play' && G.pending.length === 0 && G.moths.length === 0) {
     if (!G.lifeLostThisWave) {
+      G.perfectWaves += 1;
       award(500, LAMP.x, LAMP.y - 90, false);
       popup('PERFECT WAVE', LAMP.x, LAMP.y - 130, '#6ee7b7', 24);
+      grantUpgrade();
     }
     Sfx.waveClear();
     nextWave();

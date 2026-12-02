@@ -7,7 +7,8 @@
 A single-screen arcade defense game. Moths hide in the dark and only the
 lighthouse beam reveals them — sweep to reveal, hold to burn, and never let
 the lamp overheat. One rule learned in ten seconds; the close zone, the
-chain multiplier and the heat bar are what you master over a hundred waves.
+chain multiplier, beam-edge grazes, lantern upgrades and the heat bar are
+what you master over a hundred waves.
 
 ## How to play
 
@@ -21,10 +22,18 @@ chain multiplier and the heat bar are what you master over a hundred waves.
   anywhere. **P / Esc** pauses. **M** mutes. **Enter** or click starts.
 - Kills chain inside a 2.2-second window; the multiplier rises to x8. Kills
   inside the dashed red **2x CLOSE ZONE** pay double — risk is the score.
-- Five moth kinds (moth, mini, dart, splitter, armored beetle) plus the
-  Storm Moth boss every fifth wave. Ten named waves teach the patterns, then
-  the swarm mixes procedurally. A perfect wave pays +500; an extra lamp
-  arrives at 10,000 points and every 20,000 after.
+- Skim a moth along the beam edge or the close-zone ring for a **GRAZE**:
+  +25 x multiplier and +0.4s of chain time, once per moth. At x5 the lamp
+  enters **EMBER RUSH** and burns 35% faster until the chain breaks.
+- Six moth kinds (moth, mini, dart, splitter, armored beetle, and the teal
+  wisp that blinks sideways when lit) plus the Storm Moth boss every fifth
+  wave. Fourteen named waves teach the patterns — twin spirals, dart storms,
+  graze runs, mirror swarms — then the swarm mixes procedurally.
+- A perfect wave pays +500 and upgrades the lantern in rotation: **WIDE
+  LENS** widens the beam, **COOL COIL** slows heat, **EMBER CORE** burns
+  faster (three levels each). An extra lamp arrives at 10,000 points and
+  every 20,000 after. The game-over card reports best chain, grazes,
+  perfect waves and the lantern build.
 
 ## Run it
 
@@ -49,14 +58,18 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 Each screenshot is staged from the real game rules via a query string and
 sets `window.__shotReady` when the frame is settled:
 
-- `?shot=cover&seed=7` — wave 3 RING mid-action: focused beam burning moths
-  near the close zone (the poster frame, `screenshots/1-cover.jpg`).
-- `?shot=ring&seed=7` — wave 4 banner over a ring of moths, wide search beam
-  revealing an aiming dart (`screenshots/2-ring.jpg`).
-- `?shot=boss&seed=7` — wave 5 Storm Moth in the focused beam, heat in the
-  red (`screenshots/3-boss.jpg`).
-- `?shot=over&seed=7` — game over card with the final score and the death
-  reason (`screenshots/4-over.jpg`).
+- `?shot=cover&seed=7` — wave 6 TWIN SPIRAL mid-action: a hot focused beam
+  burning a beetle, splitter, dart, wisp and minis at once, x6 EMBER RUSH
+  chain and lantern upgrades on the HUD (the poster frame,
+  `screenshots/1-cover.jpg`).
+- `?shot=ring&seed=7` — wave 9 DART STORM banner, wide search beam up-left
+  while three darts aim at the lamp from different sides
+  (`screenshots/2-ring.jpg`).
+- `?shot=boss&seed=7` — wave 10 Storm Moth mid-telegraph, charge line drawn
+  to the lamp, escorts burning in the beam (`screenshots/3-boss.jpg`).
+- `?shot=over&seed=7` — game over card with the final score, best chain,
+  grazes, perfect waves, lantern build and the death reason
+  (`screenshots/4-over.jpg`).
 
 ## Source layout
 
