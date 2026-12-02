@@ -60,16 +60,18 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 Each screenshot is staged from the real game rules via a query string and
 sets `window.__shotReady` when the frame is settled:
 
-- `?shot=cover&seed=7` — wave 6 TWIN SPIRAL mid-action: a focused beam
-  burning three moths at the close zone, one big `+400 CLOSE x2` popup and
-  one big `GRAZE +150`, ghosts closing in around (the poster frame,
-  `screenshots/1-cover.jpg`).
-- `?shot=ring&seed=7` — wave 9 DART STORM banner, wide search beam up-left
-  while three darts aim at the lamp from three sides
-  (`screenshots/2-ring.jpg`).
-- `?shot=boss&seed=7` — wave 10 Storm Moth filling the focused beam
-  mid-telegraph, charge line drawn to the lamp, heat bar red at HOT, two
-  lives left (`screenshots/3-boss.jpg`).
+- `?shot=cover&seed=7` — wave 6 TWIN SPIRAL mid-action: ghost moths ring
+  the lighthouse on every side while the focused beam burns a moth, a
+  splitter and a beetle at the close zone, a red dart aims in from the
+  beam's edge, one big `+400 CLOSE x2` popup and one big `GRAZE +150`
+  float in open sky (the poster frame, `screenshots/1-cover.jpg`).
+- `?shot=ring&seed=7` — wave 9 DART STORM banner over a full ring of
+  moths, wide search beam up-left while three darts aim at the lamp from
+  three sides (`screenshots/2-ring.jpg`).
+- `?shot=boss&seed=7` — wave 10 Storm Moth whole in the focused beam
+  mid-telegraph, charge line drawn to the lamp, HP bar and label clear
+  above it, heat bar red at HOT, two lives left
+  (`screenshots/3-boss.jpg`).
 - `?shot=over&seed=7` — game over card with a huge final score, wave,
   kills, best chain, grazes, perfect waves, lantern build and the death
   reason (`screenshots/4-over.jpg`).

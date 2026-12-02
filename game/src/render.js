@@ -305,7 +305,7 @@ function drawMoth(ctx, m, visible) {
   ctx.save();
   ctx.translate(m.x, m.y);
   ctx.rotate(facing + Math.PI / 2);
-  ctx.globalAlpha = ghost ? 0.22 : 1;
+  ctx.globalAlpha = ghost ? 0.15 : 1;
   if (m.burning && visible) {
     ctx.shadowColor = 'rgba(249,115,22,0.95)';
     ctx.shadowBlur = 26;
