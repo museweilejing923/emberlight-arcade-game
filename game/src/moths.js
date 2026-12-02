@@ -6,14 +6,17 @@
 // moth, mini, dart, splitter, armored beetle and the blinking wisp,
 // plus the Storm Moth boss.
 
+// Radii run about 20% larger than the first build: bold sprites that
+// stay readable at contact-sheet size, each with a dark outline in
+// render.js so pale wings never wash out against the beam.
 export const KINDS = {
-  moth: { hp: 0.55, speed: 50, radius: 15, score: 100, body: '#efe9d6', wing: '#f7f2df', eye: '#2b2440' },
-  mini: { hp: 0.3, speed: 62, radius: 10, score: 50, body: '#e9e2f5', wing: '#f3edff', eye: '#2b2440' },
-  dart: { hp: 0.4, speed: 40, radius: 13, score: 150, body: '#ff7a6b', wing: '#ffb3a7', eye: '#401b16' },
-  splitter: { hp: 1.4, speed: 38, radius: 19, score: 150, body: '#c084fc', wing: '#e3c8ff', eye: '#2e1547' },
-  beetle: { hp: 3.2, speed: 26, radius: 21, score: 300, body: '#8fa3bf', wing: '#b9c9de', eye: '#16202e' },
-  wisp: { hp: 0.45, speed: 58, radius: 12, score: 200, body: '#5eead4', wing: '#99f6e4', eye: '#042f2e' },
-  storm: { hp: 17, speed: 17, radius: 44, score: 2000, body: '#f3edff', wing: '#a78bca', eye: '#e11d48' },
+  moth: { hp: 0.55, speed: 50, radius: 18, score: 100, body: '#efe9d6', wing: '#f7f2df', eye: '#2b2440' },
+  mini: { hp: 0.3, speed: 62, radius: 12, score: 50, body: '#e9e2f5', wing: '#f3edff', eye: '#2b2440' },
+  dart: { hp: 0.4, speed: 40, radius: 16, score: 150, body: '#ff7a6b', wing: '#ffb3a7', eye: '#401b16' },
+  splitter: { hp: 1.4, speed: 38, radius: 23, score: 150, body: '#c084fc', wing: '#e3c8ff', eye: '#2e1547' },
+  beetle: { hp: 3.2, speed: 26, radius: 25, score: 300, body: '#8fa3bf', wing: '#b9c9de', eye: '#16202e' },
+  wisp: { hp: 0.45, speed: 58, radius: 15, score: 200, body: '#5eead4', wing: '#99f6e4', eye: '#042f2e' },
+  storm: { hp: 17, speed: 17, radius: 52, score: 2000, body: '#f3edff', wing: '#a78bca', eye: '#e11d48' },
 };
 
 const TAU = Math.PI * 2;

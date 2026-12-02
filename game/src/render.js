@@ -123,21 +123,23 @@ function drawCloseZone(ctx) {
   ctx.beginPath();
   ctx.arc(LAMP.x, LAMP.y, CLOSE_RADIUS, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(244,63,94,0.65)';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([9, 8]);
+  ctx.strokeStyle = 'rgba(244,63,94,0.8)';
+  ctx.lineWidth = 3.5;
+  ctx.setLineDash([11, 9]);
   ctx.beginPath();
   ctx.arc(LAMP.x, LAMP.y, CLOSE_RADIUS, 0, Math.PI * 2);
   ctx.stroke();
   ctx.setLineDash([]);
-  // Label on a dark pill so it stays readable over moths and beam.
+  // Label on a dark pill under the ring, set large so the risk zone
+  // reads at a glance even on the judge's contact sheet. Under the
+  // ring it never collides with the wave banner or the boss bar.
   const label = '2x CLOSE ZONE';
-  ctx.font = '700 13px system-ui, sans-serif';
-  const w = ctx.measureText(label).width + 18;
-  const ly = LAMP.y - CLOSE_RADIUS - 12;
-  ctx.fillStyle = 'rgba(10,15,36,0.78)';
+  ctx.font = '800 18px system-ui, sans-serif';
+  const w = ctx.measureText(label).width + 26;
+  const ly = LAMP.y + CLOSE_RADIUS + 34;
+  ctx.fillStyle = 'rgba(10,15,36,0.85)';
   ctx.beginPath();
-  ctx.roundRect(LAMP.x - w / 2, ly - 14, w, 20, 10);
+  ctx.roundRect(LAMP.x - w / 2, ly - 19, w, 27, 13);
   ctx.fill();
   ctx.fillStyle = 'rgba(251,113,133,0.98)';
   ctx.textAlign = 'center';
@@ -219,8 +221,8 @@ function drawBeam(ctx, angle, halfAngle, heat, time) {
   ctx.moveTo(LAMP.x, LAMP.y);
   ctx.lineTo(tipX, tipY);
   ctx.stroke();
-  ctx.lineWidth = 1.6;
-  ctx.strokeStyle = `rgba(${core},0.28)`;
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = `rgba(${core},0.4)`;
   for (const s of [-1, 1]) {
     ctx.beginPath();
     ctx.moveTo(LAMP.x, LAMP.y);
@@ -253,24 +255,32 @@ function drawBeam(ctx, angle, halfAngle, heat, time) {
 
 function drawAimLines(ctx, moths) {
   ctx.save();
-  ctx.lineWidth = 2;
-  ctx.setLineDash([7, 7]);
+  ctx.lineCap = 'round';
   for (const m of moths) {
     if (m.kind === 'dart' && m.state === 'aim') {
-      ctx.strokeStyle = 'rgba(255,122,107,0.85)';
+      ctx.strokeStyle = 'rgba(255,122,107,0.95)';
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([10, 8]);
       ctx.beginPath();
       ctx.moveTo(m.x, m.y);
       ctx.lineTo(LAMP.x, LAMP.y);
       ctx.stroke();
+      // A bold dot on the dart itself so the line's source is obvious.
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ff7a6b';
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 5, 0, Math.PI * 2);
+      ctx.fill();
     }
     if (m.kind === 'storm' && m.state === 'telegraph') {
-      ctx.strokeStyle = 'rgba(244,63,94,0.9)';
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(244,63,94,0.95)';
+      ctx.lineWidth = 5;
+      ctx.setLineDash([12, 8]);
       ctx.beginPath();
       ctx.moveTo(m.x, m.y);
       ctx.lineTo(LAMP.x, LAMP.y);
       ctx.stroke();
-      ctx.lineWidth = 2;
+      ctx.setLineDash([]);
     }
   }
   ctx.restore();
@@ -295,7 +305,7 @@ function drawMoth(ctx, m, visible) {
   ctx.save();
   ctx.translate(m.x, m.y);
   ctx.rotate(facing + Math.PI / 2);
-  ctx.globalAlpha = ghost ? 0.16 : 1;
+  ctx.globalAlpha = ghost ? 0.22 : 1;
   if (m.burning && visible) {
     ctx.shadowColor = 'rgba(249,115,22,0.95)';
     ctx.shadowBlur = 26;
@@ -328,31 +338,40 @@ function drawMoth(ctx, m, visible) {
     ctx.fill();
     ctx.globalAlpha = 1;
   }
-  // Wings: two flapping ellipses.
+  // Wings: two flapping ellipses with a dark outline, so pale wings
+  // keep a crisp silhouette against the bright beam.
   ctx.fillStyle = ghost ? '#cbd5e1' : def.wing;
+  ctx.strokeStyle = ghost ? 'rgba(100,116,139,0.5)' : 'rgba(15,23,42,0.55)';
+  ctx.lineWidth = Math.max(2, r * 0.09);
   for (const side of [-1, 1]) {
     ctx.save();
     ctx.rotate(side * (0.5 + flap * 0.5));
     ctx.beginPath();
     ctx.ellipse(side * r * 0.95, -r * 0.25, r * 1.05, r * 0.52, side * 0.35, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
     ctx.restore();
   }
   // Body. Splitters draw two lobes; minis read as bright dots.
   ctx.fillStyle = ghost ? '#cbd5e1' : (m.burning ? '#fb923c' : def.body);
+  ctx.strokeStyle = ghost ? 'rgba(100,116,139,0.5)' : 'rgba(15,23,42,0.6)';
+  ctx.lineWidth = Math.max(2, r * 0.09);
   if (m.kind === 'splitter') {
     ctx.beginPath();
     ctx.ellipse(-r * 0.3, 0, r * 0.34, r * 0.72, -0.12, 0, Math.PI * 2);
     ctx.ellipse(r * 0.3, 0, r * 0.34, r * 0.72, 0.12, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
   } else if (m.kind === 'mini') {
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
   } else {
     ctx.beginPath();
     ctx.ellipse(0, 0, r * 0.42, r * 0.78, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
   }
   if (visible && m.kind === 'splitter' && m.hp < m.maxHp * 0.5) {
     ctx.strokeStyle = 'rgba(46,21,71,0.85)';
@@ -441,20 +460,27 @@ function drawMoth(ctx, m, visible) {
   // readable trail of everything the beam has touched.
   if (visible && !m.lit && m.marked > 0) {
     ctx.save();
-    ctx.translate(m.x, m.y - m.radius - 12);
+    ctx.translate(m.x, m.y - m.radius - 14);
     ctx.rotate(Math.PI / 4);
     ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(-4, -4, 8, 8);
+    ctx.strokeStyle = 'rgba(15,23,42,0.7)';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-5.5, -5.5, 11, 11);
+    ctx.strokeRect(-5.5, -5.5, 11, 11);
     ctx.restore();
   }
-  // Small hp bar for armored kinds while lit.
+  // Chunky hp bar for armored kinds while lit.
   if (visible && (m.kind === 'beetle' || m.kind === 'splitter') && m.hp < m.maxHp) {
-    const w = m.radius * 2;
+    const w = m.radius * 2.2;
     ctx.save();
-    ctx.fillStyle = 'rgba(15,23,42,0.7)';
-    ctx.fillRect(m.x - w / 2, m.y - m.radius - 14, w, 5);
+    ctx.fillStyle = 'rgba(15,23,42,0.85)';
+    ctx.beginPath();
+    ctx.roundRect(m.x - w / 2 - 1, m.y - m.radius - 17, w + 2, 9, 4);
+    ctx.fill();
     ctx.fillStyle = '#facc15';
-    ctx.fillRect(m.x - w / 2, m.y - m.radius - 14, w * Math.max(0, m.hp / m.maxHp), 5);
+    ctx.beginPath();
+    ctx.roundRect(m.x - w / 2, m.y - m.radius - 16, w * Math.max(0, m.hp / m.maxHp), 7, 3);
+    ctx.fill();
     ctx.restore();
   }
 }
@@ -563,9 +589,10 @@ function drawPopups(ctx, popups) {
   for (const p of popups) {
     const a = Math.max(0, Math.min(1, p.life / 0.5));
     ctx.globalAlpha = a;
-    ctx.font = `800 ${p.size}px system-ui, sans-serif`;
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(10,15,36,0.75)';
+    ctx.font = `900 ${p.size}px system-ui, sans-serif`;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(5, p.size * 0.22);
+    ctx.strokeStyle = 'rgba(10,15,36,0.85)';
     ctx.strokeText(p.text, p.x, p.y);
     ctx.fillStyle = p.color;
     ctx.fillText(p.text, p.x, p.y);

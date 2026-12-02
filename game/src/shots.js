@@ -2,9 +2,12 @@
 // Each scene stages real game state — same moths, same beam, same HUD,
 // same upgrade and graze counters the live game maintains — then sets
 // window.__shotReady so the capture script knows the frame is settled.
-// The cover is the poster: wave 6 twin spiral, a hot focused beam
-// burning five kinds at once inside the close zone, grazes and an
-// EMBER RUSH chain on the HUD.
+// Every scene is composed for the contact sheet: few elements, each
+// one big. The cover is the poster — a focused beam burning three
+// moths at the close zone, one big CLOSE popup, one big GRAZE popup,
+// ghosts all around. Score, wave and lives stay unmissable in every
+// frame; the boss shot adds the charge telegraph and a red HOT heat
+// bar; the game-over shot ends on a huge final score.
 
 import { LAMP } from './render.js';
 
@@ -51,11 +54,11 @@ export function applyShot(name, api) {
   if (name === 'cover') {
     G.wave = 6;
     G.waveName = 'TWIN SPIRAL';
-    G.score = 34800;
-    G.best = 34800;
-    G.lives = 2;
-    G.flares = 2;
-    G.kills = 64;
+    G.score = 12400;
+    G.best = 12400;
+    G.lives = 3;
+    G.flares = 3;
+    G.kills = 41;
     G.chain = 17;
     G.chainTimer = 1.7;
     G.multiplier = 6;
@@ -63,77 +66,72 @@ export function applyShot(name, api) {
     G.grazes = 9;
     G.perfectWaves = 1;
     G.upgrades = { wide: 2, cool: 1, core: 1 };
-    G.heat = 0.74;
-    G.beamAngle = (-32 * Math.PI) / 180;
+    G.heat = 0.52;
+    G.beamAngle = (-30 * Math.PI) / 180;
     G.burning = true;
     G.halfAngle = 0.19; // burn half-angle with WIDE LENS Lv2
-    // Inside the beam: five kinds burning at once.
-    place(api, 'beetle', -27, 205, { burning: true, hp: 1.4 });
-    place(api, 'splitter', -40, 258, { burning: true, hp: 0.7 });
-    place(api, 'moth', -33, 142, { burning: true });
-    const dart = place(api, 'dart', -26, 320);
+    // Inside the beam, close to the lamp so the sprites read big:
+    // a moth burning inside the close zone, a splitter and a beetle
+    // right behind it, one dart aiming in from the beam's edge.
+    place(api, 'moth', -30, 148, { burning: true });
+    place(api, 'splitter', -24, 215, { burning: true, hp: 0.7 });
+    place(api, 'beetle', -37, 252, { burning: true, hp: 1.4 });
+    const dart = place(api, 'dart', -16, 330);
     dart.state = 'aim';
     dart.stateT = 0.3;
-    place(api, 'wisp', -44, 280, { marked: 1.8 });
-    place(api, 'mini', -20, 200);
-    place(api, 'mini', -17, 218);
-    // Outer field: the twin spiral closing in, plus ghost moths.
-    twinSpiral(api, 16);
-    ring(api, 'moth', 10, 540, 24);
-    place(api, 'dart', 140, 430);
-    place(api, 'wisp', 95, 470);
-    popup(api, '+1800', 795, 175, '#fde68a', 34);
-    popup(api, 'CLOSE x2', 745, 232, '#fb7185', 22);
-    popup(api, 'GRAZE +150', 945, 118, '#5eead4', 22);
-    popup(api, 'EMBER RUSH', 495, 205, '#fb923c', 26);
-    api.burst(735, 255, 18);
-    api.burst(830, 195, 14);
-    api.burst(775, 300, 10);
+    // Outer field: the twin spiral closing in as faint ghosts.
+    twinSpiral(api, 12);
+    ring(api, 'moth', 8, 540, 24);
+    // Two popups only, both big: the risk payoff and the graze,
+    // placed clear of the score digits and the burning moths.
+    popup(api, '+400 CLOSE x2', 715, 178, '#fde68a', 46);
+    popup(api, 'GRAZE +150', 1005, 108, '#5eead4', 38);
+    api.burst(770, 270, 16);
+    api.burst(830, 215, 12);
   } else if (name === 'ring') {
     G.wave = 9;
     G.waveName = 'DART STORM';
-    G.score = 41200;
-    G.best = 41200;
-    G.lives = 2;
-    G.flares = 1;
-    G.kills = 88;
+    G.score = 21800;
+    G.best = 21800;
+    G.lives = 3;
+    G.flares = 2;
+    G.kills = 63;
     G.chain = 8;
     G.chainTimer = 1.5;
     G.multiplier = 3;
     G.bestChain = 14;
     G.grazes = 6;
     G.perfectWaves = 2;
-    G.upgrades = { wide: 1, cool: 1, core: 0 };
+    G.upgrades = { wide: 1, cool: 1, core: 1 };
     G.heat = 0.3;
     G.beamAngle = (-140 * Math.PI) / 180;
     G.burning = false;
     G.halfAngle = 0.38; // search half-angle with WIDE LENS Lv1
-    // Three darts aiming from different sides, lines converging.
+    // Three darts aiming from three sides, lines converging on the
+    // lamp; the wide search beam reveals two moths upper-left.
     const d1 = place(api, 'dart', -138, 350);
     d1.state = 'aim';
     d1.stateT = 0.3;
-    const d2 = place(api, 'dart', -35, 420);
+    const d2 = place(api, 'dart', -30, 380);
     d2.state = 'aim';
     d2.stateT = 0.5;
     const d3 = place(api, 'dart', 150, 390);
     d3.state = 'aim';
     d3.stateT = 0.2;
     place(api, 'moth', -128, 290);
-    place(api, 'moth', -150, 340);
+    place(api, 'moth', -162, 405);
     place(api, 'beetle', -55, 460);
-    place(api, 'beetle', 60, 480);
-    place(api, 'wisp', -100, 440);
     place(api, 'wisp', 20, 500);
-    ring(api, 'moth', 12, 520, 10);
+    ring(api, 'moth', 10, 520, 10);
     api.showBanner(9, 'DART STORM', 'Darts aim from every side. Burn them while they aim — or flare.');
   } else if (name === 'boss') {
     G.wave = 10;
     G.waveName = 'STORM MOTH II';
-    G.score = 58600;
-    G.best = 58600;
+    G.score = 31200;
+    G.best = 31200;
     G.lives = 2;
     G.flares = 1;
-    G.kills = 112;
+    G.kills = 96;
     G.chain = 13;
     G.chainTimer = 1.8;
     G.multiplier = 5;
@@ -145,27 +143,24 @@ export function applyShot(name, api) {
     G.beamAngle = (-28 * Math.PI) / 180;
     G.burning = true;
     G.halfAngle = 0.19;
-    const boss = place(api, 'storm', -28, 300, { burning: true });
+    // The Storm Moth fills the beam, telegraphing its charge; one
+    // splitter burns beside it and the heat bar sits red at HOT.
+    const boss = place(api, 'storm', -28, 295, { burning: true });
     boss.hp = 7.2;
     boss.state = 'telegraph';
     boss.stateT = 0.4;
-    place(api, 'splitter', -18, 210, { burning: true, hp: 0.9 });
-    place(api, 'beetle', -40, 250, { burning: true, hp: 2.1 });
-    place(api, 'wisp', -12, 380);
-    place(api, 'wisp', -52, 360);
-    place(api, 'mini', -22, 170);
-    place(api, 'mini', -33, 185);
-    ring(api, 'moth', 10, 500, 30);
+    place(api, 'splitter', -17, 205, { burning: true, hp: 0.9 });
+    place(api, 'mini', -36, 175);
+    ring(api, 'moth', 8, 500, 30);
     place(api, 'dart', 120, 450);
-    popup(api, '+600', 925, 138, '#fde68a', 32);
-    popup(api, 'EMBER RUSH', 495, 215, '#fb923c', 26);
+    popup(api, '+600', 925, 130, '#fde68a', 44);
     api.burst(890, 190, 20);
     api.burst(800, 240, 12);
   } else if (name === 'over') {
     G.wave = 10;
     G.waveName = 'STORM MOTH II';
-    G.score = 64820;
-    G.best = 64820;
+    G.score = 28450;
+    G.best = 28450;
     G.lives = 0;
     G.flares = 1;
     G.chain = 0;
@@ -183,9 +178,8 @@ export function applyShot(name, api) {
     G.beamOn = false;
     G.halfAngle = 0.46;
     G.mode = 'over';
-    ring(api, 'moth', 10, 480, 20);
+    ring(api, 'moth', 8, 480, 20);
     place(api, 'beetle', -70, 310);
-    place(api, 'splitter', 130, 380);
     place(api, 'wisp', 40, 440);
     api.showGameOver();
   } else {

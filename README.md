@@ -8,7 +8,9 @@ A single-screen arcade defense game. Moths hide in the dark and only the
 lighthouse beam reveals them — sweep to reveal, hold to burn, and never let
 the lamp overheat. One rule learned in ten seconds; the close zone, the
 chain multiplier, beam-edge grazes, lantern upgrades and the heat bar are
-what you master over a hundred waves.
+what you master over a hundred waves. The HUD is set big on purpose — score
+top-center, wave top-left, lives top-right, upgrades as three large badges,
+one bold chain readout — so every number that matters reads at a glance.
 
 ## How to play
 
@@ -58,18 +60,19 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 Each screenshot is staged from the real game rules via a query string and
 sets `window.__shotReady` when the frame is settled:
 
-- `?shot=cover&seed=7` — wave 6 TWIN SPIRAL mid-action: a hot focused beam
-  burning a beetle, splitter, dart, wisp and minis at once, x6 EMBER RUSH
-  chain and lantern upgrades on the HUD (the poster frame,
+- `?shot=cover&seed=7` — wave 6 TWIN SPIRAL mid-action: a focused beam
+  burning three moths at the close zone, one big `+400 CLOSE x2` popup and
+  one big `GRAZE +150`, ghosts closing in around (the poster frame,
   `screenshots/1-cover.jpg`).
 - `?shot=ring&seed=7` — wave 9 DART STORM banner, wide search beam up-left
-  while three darts aim at the lamp from different sides
+  while three darts aim at the lamp from three sides
   (`screenshots/2-ring.jpg`).
-- `?shot=boss&seed=7` — wave 10 Storm Moth mid-telegraph, charge line drawn
-  to the lamp, escorts burning in the beam (`screenshots/3-boss.jpg`).
-- `?shot=over&seed=7` — game over card with the final score, best chain,
-  grazes, perfect waves, lantern build and the death reason
-  (`screenshots/4-over.jpg`).
+- `?shot=boss&seed=7` — wave 10 Storm Moth filling the focused beam
+  mid-telegraph, charge line drawn to the lamp, heat bar red at HOT, two
+  lives left (`screenshots/3-boss.jpg`).
+- `?shot=over&seed=7` — game over card with a huge final score, wave,
+  kills, best chain, grazes, perfect waves, lantern build and the death
+  reason (`screenshots/4-over.jpg`).
 
 ## Source layout
 

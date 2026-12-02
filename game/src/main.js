@@ -113,11 +113,11 @@ function grantUpgrade() {
     if (G.upgrades[pick.key] < 3) {
       G.upgrades[pick.key] += 1;
       G.upgradeCursor = (G.upgradeCursor + i + 1) % UPGRADE_ORDER.length;
-      popup(`UPGRADE: ${pick.label} Lv${G.upgrades[pick.key]}`, LAMP.x, LAMP.y - 170, '#5eead4', 24);
+      popup(`UPGRADE: ${pick.label} Lv${G.upgrades[pick.key]}`, LAMP.x, LAMP.y - 180, '#5eead4', 30);
       return;
     }
   }
-  popup('LANTERN MAXED', LAMP.x, LAMP.y - 170, '#5eead4', 24);
+  popup('LANTERN MAXED', LAMP.x, LAMP.y - 180, '#5eead4', 30);
 }
 
 function loadBest() {
@@ -259,14 +259,14 @@ function award(points, x, y, close) {
   G.score += points;
   if (wasBest > 0 && G.score > wasBest && !G.bestBeaten) {
     G.bestBeaten = true;
-    popup('NEW BEST', LAMP.x, LAMP.y - 160, '#fcd34d', 28);
+    popup('NEW BEST', LAMP.x, LAMP.y - 170, '#fcd34d', 34);
   }
-  popup(`+${points}`, x, y - 18, close ? '#fde68a' : '#fef9c3', close ? 30 : 24);
-  if (close) popup('CLOSE x2', x, y + 8, '#fb7185', 19);
+  popup(`+${points}`, x, y - 22, close ? '#fde68a' : '#fef9c3', close ? 38 : 30);
+  if (close) popup('CLOSE x2', x, y + 12, '#fb7185', 26);
   if (G.score >= G.nextExtraLife) {
     G.lives += 1;
     G.nextExtraLife += 20000;
-    popup('EXTRA LAMP', LAMP.x, LAMP.y - 120, '#6ee7b7', 26);
+    popup('EXTRA LAMP', LAMP.x, LAMP.y - 130, '#6ee7b7', 32);
     Sfx.extraLife();
   }
 }
@@ -283,7 +283,7 @@ function killMoth(m, viaFlare) {
     G.multiplier = Math.min(8, 1 + Math.floor(G.chain / 3));
     if (G.multiplier >= RUSH_MULT && !G.rushShown) {
       G.rushShown = true;
-      popup('EMBER RUSH', LAMP.x, LAMP.y - 150, '#fb923c', 28);
+      popup('EMBER RUSH', LAMP.x, LAMP.y - 160, '#fb923c', 36);
     }
   }
   let points = m.score * G.multiplier * (close ? 2 : 1);
@@ -359,7 +359,7 @@ function checkGraze(m) {
   const points = GRAZE_POINTS * G.multiplier;
   G.score += points;
   if (G.chain > 0) G.chainTimer = Math.min(CHAIN_WINDOW, G.chainTimer + GRAZE_TIME);
-  popup(`GRAZE +${points}`, m.x, m.y - 20, '#5eead4', 20);
+  popup(`GRAZE +${points}`, m.x, m.y - 24, '#5eead4', 27);
   burst(m.x, m.y, 5, 'rgba(94,234,212,A)');
 }
 
@@ -480,8 +480,8 @@ function update(dt) {
   if (G.mode === 'play' && G.pending.length === 0 && G.moths.length === 0) {
     if (!G.lifeLostThisWave) {
       G.perfectWaves += 1;
-      award(500, LAMP.x, LAMP.y - 90, false);
-      popup('PERFECT WAVE', LAMP.x, LAMP.y - 130, '#6ee7b7', 24);
+      award(500, LAMP.x, LAMP.y - 100, false);
+      popup('PERFECT WAVE', LAMP.x, LAMP.y - 140, '#6ee7b7', 30);
       grantUpgrade();
     }
     Sfx.waveClear();
